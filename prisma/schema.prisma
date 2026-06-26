@@ -87,3 +87,19 @@ model SmsLog {
 
   @@index([to, createdAt])
 }
+model GalleryImage {
+  id        Int      @id @default(autoincrement())
+  title     String
+  path      String   // e.g. "0x0ss-1.png" or "folder/0x0ss-1.png"
+  createdAt DateTime @default(now())
+}
+
+model PushToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  platform  String?  // "ios" | "android"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([platform])
+}

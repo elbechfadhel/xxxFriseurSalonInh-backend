@@ -16,6 +16,8 @@ import customerAuthRoutes from "./routes/customerAuthRoutes";
 import resetPasswordRoutes from "./routes/resetPasswordRoutes";
 import myReservationsRoutes from "./routes/myReservationsRoutes";
 import smsLogRoutes from "./routes/smsLogRoutes";
+import appVersionRoutes from "./routes/appVersionRoutes";
+import pushTokenRoutes from "./routes/pushTokenRoutes";
 //import rathausRoutes from "./routes/rathausRoutes";
 
 const app = express();
@@ -53,6 +55,8 @@ app.use("/api/verify-phone", verifyPhoneRoutes);
 app.use('/api/auth/customer', customerAuthRoutes);// /auth/customer/register|login|me
 app.use('/api/auth/customer', resetPasswordRoutes);
 app.use('/api/auth/customer', myReservationsRoutes);
+app.use("/api/app-version", appVersionRoutes);
+app.use("/api/push-tokens", pushTokenRoutes);
 //app.use("/api/rathaus", rathausRoutes);
 
 // 🧹 Purge expired OTPs every 10 minutes
