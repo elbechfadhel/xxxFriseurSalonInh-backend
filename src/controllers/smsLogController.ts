@@ -1,6 +1,6 @@
 // src/controllers/smsLogController.ts
 import { Request, Response } from "express";
-import { prisma } from "../prisma/client";
+import { prisma } from "../prisma/prisma";
 import { Prisma } from "@prisma/client";
 
 type SmsStatus = "ok" | "error" | "exception";

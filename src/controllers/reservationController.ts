@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-//import { prisma } from '../prisma/client';
 import {normalizeToSlotStartUTC} from "../lib/time";
 import { Prisma } from '@prisma/client';
 import { prisma } from "../prisma/prisma";
@@ -9,33 +8,11 @@ const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET_KEY as string;
 // Create a new reservation
 export const createReservation = async (req: Request, res: Response) => {
   try {
-    const { customerName, email, phone, service, date, employeeId, verificationMethod } = req.body;
+    const { customerName, email, phone, service, date, employeeId } = req.body;
     if (!date || !employeeId) return res.status(400).json({ error: 'Missing required fields' });
 
     const slotStart = normalizeToSlotStartUTC(date);
 
-    const isAccount = verificationMethod === 'account' && (req as any).customer;
-    if (isAccount) {
-      const customer = (req as any).customer as {
-        id: string; name: string; email: string; phoneE164?: string | null; phoneVerified: boolean;
-      };
-
-      const reservation = await prisma.reservation.create({
-        data: {
-          customerName: customer.name,
-          email: customer.email,
-          phone: customer.phoneE164 ?? null,
-          service,
-          date: slotStart,
-          employeeId,
-          verificationMethod: 'account',
-          customerId: customer.id,
-        },
-      });
-      return res.status(201).json(reservation);
-    }
-
-    // Guest (SMS)
     if (!customerName) return res.status(400).json({ error: 'Missing customerName for guest' });
 
     const reservation = await prisma.reservation.create({
@@ -229,9 +206,15 @@ export const createReservationWithCaptcha = async (req: Request, res: Response) 
       },
     });
 
+    console.log(
+      `Reservation created (captcha): id=${reservation.id} employeeId=${employeeId} slot=${slotStart.toISOString()}`
+    );
     return res.status(201).json(reservation);
   } catch (error: any) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      console.warn(
+        `Reservation conflict (captcha): employeeId=${req.body?.employeeId} date=${req.body?.date} already taken`
+      );
       return res.status(409).json({ error: 'Timeslot already taken' });
     }
     console.error('Error creating reservation with captcha:', error);

@@ -10,11 +10,6 @@ import employeeRoutes from "./routes/employeeRoutes";
 import verifyEmailRoutes from "./routes/verifyEmailRoutes";
 import authRoutes from "./routes/authRoutes";
 import feedbackRoutesRoutes from "./routes/feedbackRoutes";
-import verifyPhoneRoutes from "./routes/verifyPhoneRoutes";
-import { purgeExpiredOtps } from "./services/otpService";
-import customerAuthRoutes from "./routes/customerAuthRoutes";
-import resetPasswordRoutes from "./routes/resetPasswordRoutes";
-import myReservationsRoutes from "./routes/myReservationsRoutes";
 import smsLogRoutes from "./routes/smsLogRoutes";
 import appVersionRoutes from "./routes/appVersionRoutes";
 import pushTokenRoutes from "./routes/pushTokenRoutes";
@@ -51,18 +46,9 @@ app.use("/api/sms-logs", smsLogRoutes);
 app.use("/api/verify-email", verifyEmailRoutes);
 app.use("/api/admin", authRoutes);
 app.use("/api/feedback", feedbackRoutesRoutes);
-app.use("/api/verify-phone", verifyPhoneRoutes);
-app.use('/api/auth/customer', customerAuthRoutes);// /auth/customer/register|login|me
-app.use('/api/auth/customer', resetPasswordRoutes);
-app.use('/api/auth/customer', myReservationsRoutes);
 app.use("/api/app-version", appVersionRoutes);
 app.use("/api/push-tokens", pushTokenRoutes);
 //app.use("/api/rathaus", rathausRoutes);
-
-// 🧹 Purge expired OTPs every 10 minutes
-setInterval(() => {
-  purgeExpiredOtps().catch((e) => console.error("purge OTP error:", e));
-}, 10 * 60 * 1000);
 
 app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
