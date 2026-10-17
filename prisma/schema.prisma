@@ -94,6 +94,19 @@ model GalleryImage {
   createdAt DateTime @default(now())
 }
 
+// Whole-day absence of a barber (vacation, sickness, …).
+// Dates are salon-local calendar days ("YYYY-MM-DD", Europe/Berlin), both inclusive.
+model EmployeeAbsence {
+  id         String   @id @default(uuid())
+  employeeId String
+  startDate  String
+  endDate    String
+  reason     String   // "urlaub" | "krankheit" | "feiertag"
+  createdAt  DateTime @default(now())
+
+  @@index([employeeId, endDate])
+}
+
 model PushToken {
   id        String   @id @default(uuid())
   token     String   @unique

@@ -13,6 +13,7 @@ import feedbackRoutesRoutes from "./routes/feedbackRoutes";
 import smsLogRoutes from "./routes/smsLogRoutes";
 import appVersionRoutes from "./routes/appVersionRoutes";
 import pushTokenRoutes from "./routes/pushTokenRoutes";
+import absenceRoutes from "./routes/absenceRoutes";
 //import rathausRoutes from "./routes/rathausRoutes";
 
 const app = express();
@@ -48,6 +49,7 @@ app.use("/api/admin", authRoutes);
 app.use("/api/feedback", feedbackRoutesRoutes);
 app.use("/api/app-version", appVersionRoutes);
 app.use("/api/push-tokens", pushTokenRoutes);
+app.use("/api/absences", absenceRoutes);
 //app.use("/api/rathaus", rathausRoutes);
 
 app.listen(PORT, () => {

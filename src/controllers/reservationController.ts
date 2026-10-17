@@ -2,6 +2,16 @@ import { Request, Response } from 'express';
 import {normalizeToSlotStartUTC} from "../lib/time";
 import { Prisma } from '@prisma/client';
 import { prisma } from "../prisma/prisma";
+import { toSalonDate } from "../lib/salonTime";
+import { findAbsenceOn, isBlockEntry } from "../services/absenceService";
+
+// 409 body when the barber is absent that day (clients show the absence instead of "slot taken")
+async function absenceConflict(employeeId: string, slotStart: Date) {
+  const absence = await findAbsenceOn(employeeId, toSalonDate(slotStart));
+  return absence
+    ? { error: 'Employee is absent on this day', code: 'EMPLOYEE_ABSENT', absence }
+    : null;
+}
 /*const RECAPTCHA_SECRET = process.env.RECAPTCHA_SECRET_KEY as string;*/
 
 const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET_KEY as string;
@@ -14,6 +24,12 @@ export const createReservation = async (req: Request, res: Response) => {
     const slotStart = normalizeToSlotStartUTC(date);
 
     if (!customerName) return res.status(400).json({ error: 'Missing customerName for guest' });
+
+    // Admin slot blocks are allowed during an absence; real bookings are not
+    if (!isBlockEntry(customerName)) {
+      const absent = await absenceConflict(employeeId, slotStart);
+      if (absent) return res.status(409).json(absent);
+    }
 
     const reservation = await prisma.reservation.create({
       data: {
@@ -191,6 +207,12 @@ export const createReservationWithCaptcha = async (req: Request, res: Response) 
 
     // 2) Normalize slot
     const slotStart = normalizeToSlotStartUTC(date);
+
+    const absent = await absenceConflict(employeeId, slotStart);
+    if (absent) {
+      console.warn(`Reservation refused (captcha): employeeId=${employeeId} absent on ${absent.absence.startDate}..${absent.absence.endDate}`);
+      return res.status(409).json(absent);
+    }
 
     // 3) Create reservation as guest with verificationMethod 'captcha'
     const reservation = await prisma.reservation.create({
