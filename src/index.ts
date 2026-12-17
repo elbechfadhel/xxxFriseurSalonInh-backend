@@ -14,6 +14,7 @@ import smsLogRoutes from "./routes/smsLogRoutes";
 import appVersionRoutes from "./routes/appVersionRoutes";
 import pushTokenRoutes from "./routes/pushTokenRoutes";
 import absenceRoutes from "./routes/absenceRoutes";
+import { initRealtime } from "./lib/realtime";
 //import rathausRoutes from "./routes/rathausRoutes";
 
 const app = express();
@@ -52,6 +53,9 @@ app.use("/api/push-tokens", pushTokenRoutes);
 app.use("/api/absences", absenceRoutes);
 //app.use("/api/rathaus", rathausRoutes);
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
+
+// Live "slot taken" updates for the website and the mobile app (ws://…/ws)
+initRealtime(server);

@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from "../prisma/prisma";
 import { toSalonDate } from "../lib/salonTime";
 import { findAbsenceOn, isBlockEntry } from "../services/absenceService";
+import { broadcastAvailabilityChanged } from "../lib/realtime";
 
 // 409 body when the barber is absent that day (clients show the absence instead of "slot taken")
 async function absenceConflict(employeeId: string, slotStart: Date) {
@@ -44,6 +45,7 @@ export const createReservation = async (req: Request, res: Response) => {
       },
     });
 
+    broadcastAvailabilityChanged(employeeId, slotStart);
     return res.status(201).json(reservation);
   } catch (error: any) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -63,6 +65,7 @@ export const deleteReservation = async (req: Request, res: Response) => {
     }
 
     await prisma.reservation.delete({ where: { id } });
+    broadcastAvailabilityChanged(existing.employeeId, existing.date);
 
     res.status(200).json({ message: 'Reservation deleted successfully' });
   } catch (error) {
@@ -88,13 +91,21 @@ export const updateReservation = async (req: Request, res: Response) => {
         email: email || null,
         phone: phone || null,
         service,
-        date: date ? new Date(date) : existing.date,
+        // Same normalisation as on creation, so the unique slot constraint applies
+        date: date ? normalizeToSlotStartUTC(date) : existing.date,
         employeeId
       },
     });
 
+    // Both the freed slot and the newly taken one changed
+    broadcastAvailabilityChanged(existing.employeeId, existing.date);
+    broadcastAvailabilityChanged(updatedReservation.employeeId, updatedReservation.date);
+
     res.status(200).json(updatedReservation);
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return res.status(409).json({ error: 'Timeslot already taken' });
+    }
     console.error('Error updating reservation:', error);
     res.status(500).json({ error: 'Failed to update reservation' });
   }
@@ -231,6 +242,7 @@ export const createReservationWithCaptcha = async (req: Request, res: Response) 
     console.log(
       `Reservation created (captcha): id=${reservation.id} employeeId=${employeeId} slot=${slotStart.toISOString()}`
     );
+    broadcastAvailabilityChanged(employeeId, slotStart);
     return res.status(201).json(reservation);
   } catch (error: any) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
